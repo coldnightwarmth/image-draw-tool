@@ -750,17 +750,10 @@
     return (range.minimum + range.maximum) / 2;
   }
 
-  function encodeBrushPath(path) {
-    return String(path)
-      .split("/")
-      .map((segment) => encodeURIComponent(segment))
-      .join("/");
-  }
-
   function getBrushUrl(source) {
     if (state.catalogBySource.get(source)?.dataUrl) return state.catalogBySource.get(source).dataUrl;
     if (brushUrlCache.has(source)) return brushUrlCache.get(source);
-    const url = new URL(`../${encodeBrushPath(source)}`, document.baseURI);
+    const url = new URL(window.encodeBrushAssetPath(source), window.brushAssetRoot);
     url.searchParams.set("generatorv", GENERATOR_ASSET_REVISION);
     brushUrlCache.set(source, url.href);
     return url.href;
@@ -3406,6 +3399,7 @@
 
   function createStampElement(spec, index) {
     const image = document.createElement("img");
+    image.crossOrigin = "anonymous";
     image.className = "generator-stamp";
     image.classList.toggle("is-generator-hidden", Boolean(spec.hidden));
     image.alt = "";

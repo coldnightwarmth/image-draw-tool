@@ -34,6 +34,10 @@ const url = `http://127.0.0.1:${server.address().port}/generator/?seed=1234abcd`
 const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, acceptDownloads: true });
 const page = await context.newPage();
+// Keep the synthetic benchmark GIF local even when production assets use R2.
+await page.route(/\/brushes\/quality-fixture(?:-\d+)?\.gif(?:\?|$)/, route =>
+  route.fulfill({ body: fixture, contentType: 'image/gif', headers: { 'Access-Control-Allow-Origin': '*' } })
+);
 page.setDefaultTimeout(30000);
 const errors = [];
 page.on('pageerror', error => errors.push(error.message));

@@ -26,8 +26,8 @@
     <span class="gif-pause-symbol" aria-hidden="true"></span>
   </button>
   <div id="gifCountIndicator" aria-live="polite">0 gifs</div>
-  <img id="brushCursorPreview" alt="" aria-hidden="true" draggable="false">
-  <img id="shortcutPreview" alt="" aria-hidden="true" draggable="false">
+  <img crossorigin="anonymous" id="brushCursorPreview" alt="" aria-hidden="true" draggable="false">
+  <img crossorigin="anonymous" id="shortcutPreview" alt="" aria-hidden="true" draggable="false">
   <svg id="filterDefs" width="0" height="0" aria-hidden="true" focusable="false">
     <defs>
       <filter id="brushTintFilter" color-interpolation-filters="sRGB">
@@ -682,7 +682,7 @@
     <div id="brushCropDialog" role="dialog" aria-modal="true" aria-label="Brush crop editor">
       <div id="brushCropStageWrap">
         <div id="brushCropStage">
-          <img id="brushCropImage" alt="" draggable="false">
+          <img crossorigin="anonymous" id="brushCropImage" alt="" draggable="false">
           <div class="brush-crop-shade" id="brushCropShadeTop"></div>
           <div class="brush-crop-shade" id="brushCropShadeRight"></div>
           <div class="brush-crop-shade" id="brushCropShadeBottom"></div>
@@ -803,6 +803,7 @@
   <script src="stock-brushes.js?v=20260721-all-gif-arc-export-v5"></script>
   <script src="brush-metadata.js?v=20260721-all-gif-arc-export-v5"></script>
   <script src="scene-occlusion.js?v=20260721-performance"></script>
-  <script src="app.js?v=20261011-render-performance-v6"></script>
+  <script src="brush-assets.js?v=r2-1"></script>
+  <script src="app.js?v=r2-1"></script>
 </body>
 </html>

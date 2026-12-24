@@ -15,7 +15,7 @@ const context = $('photoCanvas').getContext('2d', { alpha: false });
 const status = (text, error = false) => { $('photoStatus').textContent = text; $('photoStatus').classList.toggle('is-error', error); };
 const exportStatus = (text, error = false) => { $('exportStatus').textContent = text; $('exportStatus').classList.toggle('is-error', error); };
 const pressed = (id, value) => { for (const button of $(id).querySelectorAll('button')) button.setAttribute('aria-pressed', String(button.value === value)); };
-const sourceURL = source => new URL('../' + source.split('/').map(encodeURIComponent).join('/'), location.href).href;
+const sourceURL = source => new URL(window.encodeBrushAssetPath(source), window.brushAssetRoot).href;
 const selectedAssets = () => [...(state.sourceMode === 'local' ? [] : state.stock.filter(asset => state.categories.has(asset.category))), ...(state.sourceMode === 'stock' ? [] : state.local)];
 
 function buttons() {

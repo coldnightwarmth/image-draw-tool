@@ -33,7 +33,12 @@ async function findSampleGifs(directory, limit, matches = []) {
 const requestedPaths = process.argv.slice(2).map((value) => path.resolve(value));
 const gifPaths = requestedPaths.length
   ? requestedPaths
-  : await findSampleGifs(path.join(projectDirectory, "brushes"), 3);
+  : await findSampleGifs(path.join(projectDirectory, "brushes"), 3).catch(async error => {
+      if (error.code !== "ENOENT") throw error;
+      globalThis.window = {};
+      await import("../brush-assets.js");
+      return ["03bdbe94", "102", "105"].map(name => window.brushAssetRoot + "brushes/3d/" + name + ".gif");
+    });
 
 assert.ok(gifPaths.length > 0, "No GIF files were provided or found under brushes/.");
 
@@ -62,7 +67,11 @@ await assert.rejects(
 );
 
 for (const gifPath of gifPaths) {
-  const bytes = await readFile(gifPath);
+  const remote = /^https?:/.test(gifPath);
+  const bytes = remote ? await fetch(gifPath).then(async response => {
+    assert.ok(response.ok, "Failed to fetch " + gifPath);
+    return new Uint8Array(await response.arrayBuffer());
+  }) : await readFile(gifPath);
   const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
   const result = await inspectGifArrayBuffer(buffer);
 
@@ -79,7 +88,7 @@ for (const gifPath of gifPaths) {
 
   console.log(
     JSON.stringify({
-      file: path.relative(projectDirectory, gifPath),
+      file: remote ? gifPath : path.relative(projectDirectory, gifPath),
       width: result.width,
       height: result.height,
       frameCount: result.frameCount,

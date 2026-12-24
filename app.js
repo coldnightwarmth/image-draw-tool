@@ -2799,6 +2799,7 @@ function readBlobAsDataUrl(blob) {
 async function cropStaticImageToDataUrl(sourceUrl, cropRect) {
   const image = await new Promise((resolve, reject) => {
     const img = new Image();
+    img.crossOrigin = "anonymous";
     img.onload = () => resolve(img);
     img.onerror = () => reject(new Error("Could not read source image for crop."));
     img.src = sourceUrl;
@@ -4617,6 +4618,7 @@ function spawnCursorTrailStamp(worldX, worldY) {
   }
 
   const trailStamp = document.createElement("img");
+  trailStamp.crossOrigin = "anonymous";
   trailStamp.className = "trail-stamp";
   trailStamp.src = brush.url;
   trailStamp.alt = "";
@@ -8173,6 +8175,7 @@ function requestFrozenBrushCursorPreviewSource(sourceUrl) {
   previewState.loadingUrl = sourceUrl;
 
   const loader = new Image();
+  loader.crossOrigin = "anonymous";
   loader.onload = () => {
     if (
       state.brushCursorPreview.loadToken !== token ||
@@ -11193,6 +11196,7 @@ function renderSavedCompositionsGallery() {
     preview.className = "saved-composition-preview";
     if (entry.thumbnailUrl) {
       const image = document.createElement("img");
+      image.crossOrigin = "anonymous";
       image.src = entry.thumbnailUrl;
       image.alt = "";
       image.draggable = false;
@@ -11772,6 +11776,7 @@ function createStampElement(stampData, brush, fallbackTintSettings = null, defer
   const width = Math.max(1, Number(stampData.width) || brush.width);
   const height = Math.max(1, Number(stampData.height) || brush.height);
   const stamp = document.createElement("img");
+  stamp.crossOrigin = "anonymous";
 
   stamp.className = "stamp";
   stamp.alt = "";
@@ -12461,11 +12466,20 @@ function getStockBrushSourceLookupKey(source) {
   try {
     const resolvedUrl = new URL(normalizedSource, document.baseURI);
     const documentUrl = new URL(document.baseURI);
+    // Match CDN URLs, old same-site URLs and relative keys from saved projects.
+    const assetRoot = window.brushAssetRoot;
+    if (resolvedUrl.href.startsWith(assetRoot + "brushes/")) {
+      const relative = resolvedUrl.pathname.slice(new URL(assetRoot).pathname.length);
+      return new URL(window.encodeBrushAssetPath(decodeURIComponent(relative)), documentUrl).pathname;
+    }
     if (
       /^https?:$/i.test(resolvedUrl.protocol) &&
       resolvedUrl.origin !== documentUrl.origin
     ) {
       return `${resolvedUrl.origin}${resolvedUrl.pathname}`;
+    }
+    if (resolvedUrl.pathname.includes("/brushes/")) {
+      return window.encodeBrushAssetPath(decodeURIComponent(resolvedUrl.pathname));
     }
     return resolvedUrl.pathname;
   } catch (error) {
@@ -12534,7 +12548,7 @@ function getStockBrushRequestUrl(source) {
     return canonicalSource;
   }
   const separator = canonicalSource.includes("?") ? "&" : "?";
-  return `${canonicalSource}${separator}brushv=${encodeURIComponent(revision)}`;
+  return `${window.brushAssetRoot}${canonicalSource}${separator}brushv=${encodeURIComponent(revision)}`;
 }
 
 function resolveRestoredBrushUrl(url, originalSource = url) {
@@ -12812,10 +12826,7 @@ function getOrderedStockBrushFolders() {
 }
 
 function encodeStockBrushPath(filePath) {
-  return String(filePath)
-    .split("/")
-    .map((segment) => encodeURIComponent(segment))
-    .join("/");
+  return window.encodeBrushAssetPath(filePath);
 }
 
 function getStockBrushFileName(filePath) {
@@ -12888,6 +12899,7 @@ function renderStockBrushButtons() {
 
     if (iconPath) {
       const icon = document.createElement("img");
+      icon.crossOrigin = "anonymous";
       icon.className = "stock-brush-icon";
       icon.src = getStockBrushRequestUrl(encodeStockBrushPath(iconPath));
       icon.alt = "";
@@ -13124,6 +13136,7 @@ function renderBrushGallery() {
     card.draggable = true;
 
     const preview = document.createElement("img");
+    preview.crossOrigin = "anonymous";
     preview.className = "brush-thumb";
     preview.src = brush.url;
     preview.alt = brush.name;
@@ -16665,6 +16678,7 @@ function placeBrush(x, y, stroke) {
 
   const { width, height } = getBrushPlacementSize(brush, { randomize: true });
   const stamp = document.createElement("img");
+  stamp.crossOrigin = "anonymous";
 
   stamp.className = "stamp";
   stamp.src = brush.url;
@@ -17768,6 +17782,7 @@ function loadExportBackgroundImageElement(url, task = null) {
 function createExportSourceImageLoadPromise(url) {
   return new Promise((resolve, reject) => {
     const image = new Image();
+    image.crossOrigin = "anonymous";
     let settled = false;
     const finish = (callback, value) => {
       if (settled) {
@@ -20198,6 +20213,7 @@ async function confirmVideoExport() {
 async function getImageDimensions(url) {
   return new Promise((resolve, reject) => {
     const img = new Image();
+    img.crossOrigin = "anonymous";
     img.onload = () => {
       resolve({
         width: Math.max(1, img.naturalWidth || img.width),

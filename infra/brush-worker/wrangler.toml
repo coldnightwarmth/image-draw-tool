@@ -1,0 +1,9 @@
+name = "gifbrush-assets"
+main = "worker.mjs"
+compatibility_date = "2026-11-01"
+workers_dev = true
+preview_urls = false
+
+[[r2_buckets]]
+binding = "BRUSHES"
+bucket_name = "gifbrush-assets"
