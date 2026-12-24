@@ -18,9 +18,8 @@ ROOT = Path(__file__).resolve().parents[1]
 def analyze(job, *, all_frames=False):
     source, metadata, size = job
     path = ROOT / source
-    preserve_sparse = metadata.get("preserve_sparse", False) or path.parent.name == "nu2"
     stat = path.stat()
-    key = hashlib.sha256(f"v3:{preserve_sparse}:{source}:{stat.st_size}:{stat.st_mtime_ns}:{size}".encode()).hexdigest()
+    key = hashlib.sha256(f"v4:{source}:{stat.st_size}:{stat.st_mtime_ns}:{size}".encode()).hexdigest()
     cache = ROOT / "node_modules/.photo-index-cache"
     cache.mkdir(parents=True, exist_ok=True)
     cached = cache / f"{key}.json"
@@ -37,7 +36,14 @@ def analyze(job, *, all_frames=False):
             for index in range(count):
                 image.seek(index)
                 if all_frames or index in sample_indices:
-                    frame = image.convert("RGBA")
+                    try:
+                        frame = image.convert("RGBA")
+                    except OSError as error:
+                        # A truncated final frame need not discard earlier valid samples.
+                        if index != count - 1 or not samples or "truncated" not in str(error):
+                            raise
+                        elapsed += max(20, image.info.get("duration", 50) or 100)
+                        continue
                     frame.thumbnail((size, size), Image.Resampling.LANCZOS)
                     tile = Image.new("RGBA", (size, size))
                     tile.paste(frame, ((size - frame.width) // 2, (size - frame.height) // 2))
@@ -46,9 +52,9 @@ def analyze(job, *, all_frames=False):
                     mean = [v / max(coverage, 1e-6) for v in averages[:3]]
                     samples.append((elapsed, tile, mean, coverage))
                 elapsed += max(20, image.info.get("duration", 50) or 100)
-            usable = [s for s in samples if s[3] > (0 if preserve_sparse else .008)]
+            usable = [s for s in samples if s[3] > 0]
             # Short flashes can be transparent at every sampled position.
-            if not usable and preserve_sparse and not all_frames and count > len(sample_indices):
+            if not usable and not all_frames and count > len(sample_indices):
                 return analyze(job, all_frames=True)
             if not usable:
                 return None
@@ -76,10 +82,7 @@ def main():
     args = parser.parse_args()
     text = (ROOT / "brush-metadata.js").read_text()
     metadata = json.loads(text.split("window.STOCK_BRUSH_METADATA =", 1)[1].strip().removesuffix(";"))
-    additions = json.loads((ROOT / "docs/brush-sources-2026-11.json").read_text())
-    jobs = [(source, {**info, "preserve_sparse": source in additions}, args.size) for source, info in sorted(metadata.items()) if (ROOT / source).exists()]
-    known = {source for source, _, _ in jobs}
-    jobs.extend((str(path.relative_to(ROOT)), {}, args.size) for path in sorted((ROOT / "brushes/nu2").glob("*.gif")) if str(path.relative_to(ROOT)) not in known)
+    jobs = [(source, info, args.size) for source, info in sorted(metadata.items())]
     if args.limit:
         jobs = jobs[:args.limit]
     results = []
@@ -89,6 +92,8 @@ def main():
                 results.append(result)
             if (index + 1) % 100 == 0:
                 print(f"Indexed {index + 1}/{len(jobs)}", flush=True)
+    if len(results) != len(jobs):
+        raise RuntimeError("Not all catalog GIFs produced thumbnails. Existing photo index left intact.")
     columns = 64
     atlas = Image.new("RGBA", (columns * args.size, ((len(results) + columns - 1) // columns) * args.size))
     for index, (_, tile) in enumerate(results):

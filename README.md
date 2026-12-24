@@ -10,7 +10,7 @@ The site loads published brushes from the Cloudflare R2 bucket `gifbrush-assets`
 through the read-only [asset Worker](infra/brush-worker/worker.mjs). The root
 URL is in [brush-assets.js](brush-assets.js). Keep catalog keys relative
 (`brushes/category/filename.gif`) so favorites and saved compositions remain
-portable. The drawing, generator and photo catalogs are separate.
+portable. Drawing and generator share one catalog. Photo uses a matching index of the same GIFs.
 
 Upload public images with NFC-normalized object keys and the correct image
 Content-Type before referencing them in a catalog. Use a new filename for
@@ -29,6 +29,5 @@ still need a local copy of the brushes.
 The November 2026 additions include 4,500 animated brushes in 13 categories.
 Their [source records](docs/brush-sources-2026-11.json) are keyed by the same
 asset paths used in the catalogs. These records document provenance and do
-not grant reuse rights. The drawing catalog has 7,570 GIFs, the generator
-adds the existing 461 nu2 GIFs, and the photo index includes 8,010 matching
-tiles. The 21 previously unindexed GIFs remain excluded from photo matching.
+not grant reuse rights. All three editors offer the same 8,031 GIFs. The photo
+index includes faint and short-lived effects using visible frames for matching.

@@ -9,13 +9,15 @@ globalThis.window = {};
 await import('../brush-assets.js');
 await import('../stock-brushes.js');
 await import('../brush-metadata.js');
-await import('../generator/nu2-brushes.js');
+
 const { brushAssetRoot, encodeBrushAssetPath, STOCK_BRUSH_FOLDERS } = window;
 const photo = JSON.parse(readFileSync('photo/data/stock-index.json', 'utf8'));
-const catalog = new Set([
-  ...STOCK_BRUSH_FOLDERS.flatMap(folder => folder.files),
-  ...photo.assets.map(asset => asset.source)
-].map(encodeBrushAssetPath));
+const sources = STOCK_BRUSH_FOLDERS.flatMap(folder => folder.files).map(encodeBrushAssetPath);
+const catalog = new Set(sources);
+assert.equal(catalog.size, sources.length, 'Duplicate catalog entry');
+assert.equal(photo.assets.length, catalog.size, 'Photo catalog size differs');
+assert.deepEqual(new Set(photo.assets.map(asset => encodeBrushAssetPath(asset.source))), catalog);
+assert.deepEqual(new Set(Object.keys(window.STOCK_BRUSH_METADATA).map(encodeBrushAssetPath)), catalog);
 const checks = new Map();
 if (process.argv[2]) {
   const tree = execFileSync('git', ['ls-tree', '-rz', process.argv[2], 'brushes'], { encoding: 'utf8' });
