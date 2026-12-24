@@ -15,11 +15,12 @@ from PIL import Image, ImageStat
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def analyze(job):
+def analyze(job, *, all_frames=False):
     source, metadata, size = job
     path = ROOT / source
+    preserve_sparse = metadata.get("preserve_sparse", False) or path.parent.name == "nu2"
     stat = path.stat()
-    key = hashlib.sha256(f"v2:{source}:{stat.st_size}:{stat.st_mtime_ns}:{size}".encode()).hexdigest()
+    key = hashlib.sha256(f"v3:{preserve_sparse}:{source}:{stat.st_size}:{stat.st_mtime_ns}:{size}".encode()).hexdigest()
     cache = ROOT / "node_modules/.photo-index-cache"
     cache.mkdir(parents=True, exist_ok=True)
     cached = cache / f"{key}.json"
@@ -35,7 +36,7 @@ def analyze(job):
             elapsed = 0
             for index in range(count):
                 image.seek(index)
-                if index in sample_indices:
+                if all_frames or index in sample_indices:
                     frame = image.convert("RGBA")
                     frame.thumbnail((size, size), Image.Resampling.LANCZOS)
                     tile = Image.new("RGBA", (size, size))
@@ -45,7 +46,10 @@ def analyze(job):
                     mean = [v / max(coverage, 1e-6) for v in averages[:3]]
                     samples.append((elapsed, tile, mean, coverage))
                 elapsed += max(20, image.info.get("duration", 50) or 100)
-            usable = [s for s in samples if s[3] > (0 if path.parent.name == "nu2" else .008)]
+            usable = [s for s in samples if s[3] > (0 if preserve_sparse else .008)]
+            # Short flashes can be transparent at every sampled position.
+            if not usable and preserve_sparse and not all_frames and count > len(sample_indices):
+                return analyze(job, all_frames=True)
             if not usable:
                 return None
             mean = [sum(s[2][c] * s[3] for s in usable) / sum(s[3] for s in usable) for c in range(3)]
@@ -72,7 +76,8 @@ def main():
     args = parser.parse_args()
     text = (ROOT / "brush-metadata.js").read_text()
     metadata = json.loads(text.split("window.STOCK_BRUSH_METADATA =", 1)[1].strip().removesuffix(";"))
-    jobs = [(source, info, args.size) for source, info in sorted(metadata.items()) if (ROOT / source).exists()]
+    additions = json.loads((ROOT / "docs/brush-sources-2026-11.json").read_text())
+    jobs = [(source, {**info, "preserve_sparse": source in additions}, args.size) for source, info in sorted(metadata.items()) if (ROOT / source).exists()]
     known = {source for source, _, _ in jobs}
     jobs.extend((str(path.relative_to(ROOT)), {}, args.size) for path in sorted((ROOT / "brushes/nu2").glob("*.gif")) if str(path.relative_to(ROOT)) not in known)
     if args.limit:

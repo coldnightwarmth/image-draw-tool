@@ -22,6 +22,13 @@ still need a local copy of the brushes.
 - Test the Worker with `node --test infra/brush-worker/worker.test.mjs`.
 - Deploy Worker changes with `wrangler deploy --config infra/brush-worker/wrangler.toml`.
 - Check public catalog URLs with `node scripts/verify-brush-assets.mjs`.
-- To recheck the original migration, use `node scripts/verify-brush-assets.mjs 6c214de`
-  on a checkout with Git history. This downloads about 2 GB and checks the
-  original Git blob IDs, CORS and MIME types, including legacy images.
+- To recheck the full collection, use `node scripts/verify-brush-assets.mjs 6c214de`
+  on a checkout with Git history. This downloads about 3.26 GB and checks the
+  original Git blob IDs, new GIF checksums, CORS and MIME types, including legacy images.
+
+The November 2026 additions include 4,500 animated brushes in 13 categories.
+Their [source records](docs/brush-sources-2026-11.json) are keyed by the same
+asset paths used in the catalogs. These records document provenance and do
+not grant reuse rights. The drawing catalog has 7,570 GIFs, the generator
+adds the existing 461 nu2 GIFs, and the photo index includes 8,010 matching
+tiles. The 21 previously unindexed GIFs remain excluded from photo matching.

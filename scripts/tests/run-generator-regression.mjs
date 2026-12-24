@@ -454,16 +454,16 @@ try {
     '.generator-source-checkbox[data-source-kind="category"]'
   );
   const tagChoices = page.locator('.generator-source-checkbox[data-source-kind="tag"]');
-  assert.equal(await categoryChoices.count(), 15);
+  assert.equal(await categoryChoices.count(), 29);
   assert.equal(await page.locator(
     '.generator-source-checkbox[data-source-kind="category"]:checked'
-  ).count(), 14);
+  ).count(), 28);
   assert.equal(await tagChoices.count(), 23);
   assert.equal(await page.locator(
     '.generator-source-checkbox[data-source-kind="tag"]:checked'
   ).count(), 23);
-  assert.equal(await page.locator("#generatorCatalogCount").textContent(), "2,685 gifs");
-  assert.equal(await page.locator("#generatorCategorySelectionCount").textContent(), "14 selected");
+  assert.equal(await page.locator("#generatorCatalogCount").textContent(), "7,646 gifs");
+  assert.equal(await page.locator("#generatorCategorySelectionCount").textContent(), "28 selected");
   assert.equal(await page.locator("#generatorTagSelectionCount").textContent(), "23 selected");
   assert.equal(await page.locator("#generatorCategoryTab").getAttribute("aria-selected"), "true");
   assert.equal(await page.locator("#generatorCategoryTab").getAttribute("tabindex"), "0");
@@ -719,10 +719,10 @@ try {
   await generateWithSeed(page, 0xdeadbeef, 120);
 
   const defaultSummary = await page.evaluate(() => window.GeneratorApp.getSummary());
-  assert.equal(defaultSummary.catalogSize, 3070);
-  assert.equal(defaultSummary.activePoolSize, 2685);
+  assert.equal(defaultSummary.catalogSize, 8031);
+  assert.equal(defaultSummary.activePoolSize, 7646);
   assert.equal(defaultSummary.sourceMode, "category");
-  assert.equal(defaultSummary.selectedCategories.length, 14);
+  assert.equal(defaultSummary.selectedCategories.length, 28);
   assert.equal(defaultSummary.selectedTags.length, 23);
 
   const initial = await getCompositionSnapshot(page);

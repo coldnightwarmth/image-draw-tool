@@ -1,5 +1,5 @@
 // Run with Node 22+ from the project root. Pass a Git ref containing the
-// original brushes to check every migrated file against its Git blob.
+// original brushes to verify those Git blobs and the November additions.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { strict as assert } from 'node:assert';
@@ -24,7 +24,14 @@ if (process.argv[2]) {
     checks.set(encodeBrushAssetPath(path), meta.split(' ')[2]);
   }
   assert(checks.size, 'No brush files in supplied Git ref');
-  for (const path of catalog) assert(checks.has(path), 'Missing from Git tree: ' + path);
+  const additions = JSON.parse(readFileSync('docs/brush-sources-2026-11.json', 'utf8'));
+  for (const [key, { sha256 }] of Object.entries(additions)) {
+    const path = encodeBrushAssetPath(key);
+    assert.match(sha256, /^[0-9a-f]{64}$/);
+    assert(catalog.has(path), 'Missing from catalog: ' + path);
+    checks.set(path, sha256);
+  }
+  for (const path of catalog) assert(checks.has(path), 'Missing checksum: ' + path);
 } else {
   for (const path of catalog) checks.set(path, null);
 }
@@ -43,7 +50,9 @@ async function check(path, hash) {
   assert.equal(response.headers.get('content-type')?.split(';')[0], 'image/' + path.split('.').pop().toLowerCase());
   if (hash) {
     const data = Buffer.from(await response.arrayBuffer());
-    const actual = createHash('sha1').update('blob ' + data.length + '\0').update(data).digest('hex');
+    const actual = hash.length === 64
+      ? createHash('sha256').update(data).digest('hex')
+      : createHash('sha1').update('blob ' + data.length + '\0').update(data).digest('hex');
     assert.equal(actual, hash);
   }
 }
